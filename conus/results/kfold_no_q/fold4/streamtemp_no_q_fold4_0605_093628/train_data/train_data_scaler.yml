@@ -1,0 +1,182 @@
+attribute_means:
+  area_gages2: 779.8710447761193
+  aridity: 0.8585246439932608
+  carbonate_rocks_frac: 0.0595878106071436
+  clay_frac: 17.624062900347674
+  elev_mean: 979.6182089552238
+  frac_forest: 0.8312671641791044
+  frac_snow: 0.2730951190755716
+  gauge_lat: 41.09571701492537
+  geol_permeability: -13.843243283582089
+  geol_porostiy: 0.12778955223880598
+  glim_1st_class_frac: 0.7844973789100367
+  gvf_diff: 0.3249125105607096
+  gvf_max: 0.7626813911088934
+  lai_diff: 2.7378085585948324
+  lai_max: 3.613589180785664
+  max_water_content: 0.48857063281530366
+  organic_frac: 0.7675992770575617
+  p_mean: 3.8736849019788107
+  pet_mean: 2.6148203765566413
+  sand_frac: 38.23464583660745
+  slope_mean: 67.98964597014927
+  soil_conductivity: 1.9270586965372567
+  soil_depth_pelletier: 6.040039725558213
+  soil_depth_statsgo: 1.2276554956603818
+  soil_porosity: 0.4411790644422753
+attribute_stds:
+  area_gages2: 1983.580717618897
+  aridity: 0.6658422262158397
+  carbonate_rocks_frac: 0.163884687092327
+  clay_frac: 9.715724613701317
+  elev_mean: 836.7340754999786
+  frac_forest: 0.2622884148067472
+  frac_snow: 0.22776757340732912
+  gauge_lat: 4.651701906959012
+  geol_permeability: 1.1468470078706148
+  geol_porostiy: 0.061579586676519825
+  glim_1st_class_frac: 0.2167306383408809
+  gvf_diff: 0.15304895591605192
+  gvf_max: 0.17202338919044358
+  lai_diff: 1.4089453560978118
+  lai_max: 1.5193768545934356
+  max_water_content: 0.14664544292747358
+  organic_frac: 4.071080604337633
+  p_mean: 1.6378753627939717
+  pet_mean: 0.4944970263538059
+  sand_frac: 14.243241500827219
+  slope_mean: 48.675494924692266
+  soil_conductivity: 1.6267936797450067
+  soil_depth_pelletier: 12.618148685093646
+  soil_depth_statsgo: 0.2842580855076676
+  soil_porosity: 0.020696476063911534
+xarray_feature_scale:
+  coords: {}
+  attrs: {}
+  dims: {}
+  data_vars:
+    dewpoint_temperature_2m:
+      dims: []
+      attrs: {}
+      data: 13.54688835144043
+    potential_evaporation:
+      dims: []
+      attrs: {}
+      data: 0.0008234530105255544
+    snow_depth_water_equivalent:
+      dims: []
+      attrs: {}
+      data: 0.12214959412813187
+    stream_temperature:
+      dims: []
+      attrs: {}
+      data: 7.400252342224121
+    surface_net_solar_radiation:
+      dims: []
+      attrs: {}
+      data: 787175.75
+    surface_net_thermal_radiation:
+      dims: []
+      attrs: {}
+      data: 133506.65625
+    surface_pressure:
+      dims: []
+      attrs: {}
+      data: 8645.7109375
+    temperature_2m:
+      dims: []
+      attrs: {}
+      data: 14.652637481689453
+    total_precipitation:
+      dims: []
+      attrs: {}
+      data: 0.00047989649465307593
+    u_component_of_wind_10m:
+      dims: []
+      attrs: {}
+      data: 1.5810991525650024
+    v_component_of_wind_10m:
+      dims: []
+      attrs: {}
+      data: 1.6276237964630127
+    volumetric_soil_water_layer_1:
+      dims: []
+      attrs: {}
+      data: 0.08932884782552719
+    volumetric_soil_water_layer_2:
+      dims: []
+      attrs: {}
+      data: 0.08307182788848877
+    volumetric_soil_water_layer_3:
+      dims: []
+      attrs: {}
+      data: 0.0790160521864891
+    volumetric_soil_water_layer_4:
+      dims: []
+      attrs: {}
+      data: 0.0701887458562851
+xarray_feature_center:
+  coords: {}
+  attrs: {}
+  dims: {}
+  data_vars:
+    dewpoint_temperature_2m:
+      dims: []
+      attrs: {}
+      data: 267.23907470703125
+    potential_evaporation:
+      dims: []
+      attrs: {}
+      data: -0.0005718354950658977
+    snow_depth_water_equivalent:
+      dims: []
+      attrs: {}
+      data: 0.046532563865184784
+    stream_temperature:
+      dims: []
+      attrs: {}
+      data: 10.572286605834961
+    surface_net_solar_radiation:
+      dims: []
+      attrs: {}
+      data: 533777.3125
+    surface_net_thermal_radiation:
+      dims: []
+      attrs: {}
+      data: -217837.796875
+    surface_pressure:
+      dims: []
+      attrs: {}
+      data: 92393.5546875
+    temperature_2m:
+      dims: []
+      attrs: {}
+      data: 272.3344421386719
+    total_precipitation:
+      dims: []
+      attrs: {}
+      data: 0.00014366039249580353
+    u_component_of_wind_10m:
+      dims: []
+      attrs: {}
+      data: 0.49260231852531433
+    v_component_of_wind_10m:
+      dims: []
+      attrs: {}
+      data: 0.2563968300819397
+    volumetric_soil_water_layer_1:
+      dims: []
+      attrs: {}
+      data: 0.33230072259902954
+    volumetric_soil_water_layer_2:
+      dims: []
+      attrs: {}
+      data: 0.33540135622024536
+    volumetric_soil_water_layer_3:
+      dims: []
+      attrs: {}
+      data: 0.3335605561733246
+    volumetric_soil_water_layer_4:
+      dims: []
+      attrs: {}
+      data: 0.3716951608657837
