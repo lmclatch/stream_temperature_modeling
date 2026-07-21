@@ -4,7 +4,7 @@
 #     30 epochs with LR decay, dropout 0.4
 # =============================================================================
 
-experiment_name: streamtemp_with_q_v2
+experiment_name: streamtemp_with_q_v2_owmask
 run_dir:
   /uufs/chpc.utah.edu/common/home/u1566670/hydroinformatics/stream_temperature_modeling/conus/results/with_streamflow_v2
 

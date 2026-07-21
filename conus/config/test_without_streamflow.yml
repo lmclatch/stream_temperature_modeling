@@ -11,7 +11,7 @@
 #   3. static_attributes excludes 6 streamflow signatures (24 statics, not 30)
 # =============================================================================
 
-experiment_name: streamtemp_no_q_v2
+experiment_name: streamtemp_no_q_v2_owmask
 run_dir:
   /uufs/chpc.utah.edu/common/home/u1566670/hydroinformatics/stream_temperature_modeling/conus/results/no_streamflow_v2
 

@@ -1,0 +1,90 @@
+experiment_name: ak_test_without_streamflow
+run_dir:
+  /uufs/chpc.utah.edu/common/home/u1566670/hydroinformatics/stream_temperature_modeling/alaska/results/ak_test_without_streamflow
+
+train_basin_file:
+  /uufs/chpc.utah.edu/common/home/u1566670/hydroinformatics/stream_temperature_modeling/alaska/data/ak_basins_talk_25.txt
+validation_basin_file:
+  /uufs/chpc.utah.edu/common/home/u1566670/hydroinformatics/stream_temperature_modeling/alaska/data/ak_basins_talk_25.txt
+test_basin_file:
+  /uufs/chpc.utah.edu/common/home/u1566670/hydroinformatics/stream_temperature_modeling/alaska/data/ak_basins_talk_25.txt
+
+# AK temporal split. Merged record ends 2023-08 (ERA5-Land limit); usable
+# open-water temperature data is realistically ~2014+. Splits chosen to fit.
+train_start_date: '01/01/2014'
+train_end_date: '31/12/2021'
+validation_start_date: '01/01/2022'
+validation_end_date: '31/12/2022'
+test_start_date: '01/01/2023'
+test_end_date: '31/07/2023'
+
+dataset: generic
+data_dir: /uufs/chpc.utah.edu/common/home/johnsonrc-group1/hourly_streamtemp/nh_data_ak
+
+model: cudalstm
+head: regression
+output_activation: linear
+
+hidden_size: 64
+initial_forget_bias: 3
+output_dropout: 0.4
+
+optimizer: Adam
+loss: MSE
+learning_rate:
+  0: 1e-3
+  10: 5e-4
+  20: 1e-4
+batch_size: 256
+epochs: 30
+clip_gradient_norm: 1
+validate_every: 1
+validate_n_random_basins: 0
+metrics:
+  - NSE
+  - KGE
+  - RMSE
+
+use_frequencies:
+  - 1H
+seq_length:
+  1H: 168
+predict_last_n:
+  1H: 1
+target_variables:
+  - stream_temperature
+
+# 10 atmospheric ERA5-Land forcings (soil-moisture layers NOT yet pulled for AK)
+dynamic_inputs:
+  - temperature_2m
+  - dewpoint_temperature_2m
+  - surface_pressure
+  - surface_net_solar_radiation
+  - surface_net_thermal_radiation
+  - u_component_of_wind_10m
+  - v_component_of_wind_10m
+  - total_precipitation
+  - snow_depth_water_equivalent
+  - potential_evaporation
+
+# 12 HydroATLAS statics (region-appropriate; not name-matched to CONUS CAMELS).
+static_attributes:
+  - gla_pc_sse          # glacier % — first-order AK temperature control
+  - snw_pc_syr          # mean annual snow cover %
+  - ele_mt_sav          # mean elevation
+  - slp_dg_sav          # mean slope
+  - UP_AREA             # upstream drainage area
+  - p_mean              # mean precip (bridge to CONUS)
+  - aridity_ERA5_LAND   # aridity index
+  - frac_snow           # fraction of precip as snow (bridge to CONUS)
+  - for_pc_sse          # forest %
+  - cly_pc_sav          # clay %
+  - snd_pc_sav          # sand %
+  - swc_pc_syr          # mean annual soil water content (partial soil-moisture proxy)
+
+device: cuda:0
+num_workers: 4
+seed: 42
+log_interval: 10
+log_tensorboard: True
+save_validation_results: True

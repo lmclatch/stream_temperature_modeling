@@ -102,16 +102,16 @@ print(f"Using epoch {best_epoch} for per-basin plots (best by median NSE)")
 # ---------------------------------------------------------------------------
 # 2. Load per-basin metrics for the chosen epoch
 # ---------------------------------------------------------------------------
-metrics_csv = run_dir / "validation" / f"model_epoch{best_epoch:03d}" / "validation_metrics.csv"
+metrics_csv = run_dir / "test" / f"model_epoch{best_epoch:03d}" / "test_metrics.csv"
 df = pd.read_csv(metrics_csv)
-df["basin"] = df["basin"].astype(str).str.zfill(8)  # USGS gauge IDs are 8-digit strings
+df["basin"] = df["basin"].astype(str).str.zfill(8)
 print(f"Loaded {len(df)} basins from {metrics_csv}")
 print(f"  NaN basins: {df['NSE'].isna().sum()}")
 
 # ---------------------------------------------------------------------------
 # 3. Load validation_results.p for time-series example plots
 # ---------------------------------------------------------------------------
-results_pkl = run_dir / "validation" / f"model_epoch{best_epoch:03d}" / "validation_results.p"
+results_pkl = run_dir / "test" / f"model_epoch{best_epoch:03d}" / "test_results.p"
 with open(results_pkl, "rb") as f:
     results = pickle.load(f)
 # results structure: {basin_id: {'1H': xr.Dataset with y_obs and y_sim}}
@@ -137,20 +137,20 @@ rmse = [val_metrics_per_epoch[e]["RMSE"] for e in epochs]
 ax.plot(epochs, nse, "o-", label="Median NSE", color="C2")
 ax.plot(epochs, kge, "s-", label="Median KGE", color="C1")
 ax.set_xlabel("Epoch")
-ax.set_ylabel("Median validation metric (across basins)")
+ax.set_ylabel("Median test metric (across basins)")
 ax2 = ax.twinx()
 ax2.plot(epochs, rmse, "^--", label="Median RMSE (°C)", color="C3", alpha=0.7)
 ax2.set_ylabel("Median RMSE (°C)", color="C3")
 ax2.tick_params(axis="y", labelcolor="C3")
 ax.legend(loc="lower right")
-ax.set_title("Validation metrics (median across basins)")
+ax.set_title("Test metrics (median across basins)")
 ax.grid(alpha=0.3)
 ax.axvline(best_epoch, color="k", linestyle=":", alpha=0.5, label=f"Best epoch ({best_epoch})")
 
 fig.tight_layout()
-fig.savefig(out_dir / "01_training_curves.png", dpi=140, bbox_inches="tight")
+fig.savefig(out_dir / "01Test__training_curves.png", dpi=140, bbox_inches="tight")
 plt.close(fig)
-print(f"Wrote {out_dir / '01_training_curves.png'}")
+print(f"Wrote {out_dir / '01Test__training_curves.png'}")
 
 # ---------------------------------------------------------------------------
 # Figure 2: Per-basin metric distributions at best epoch
@@ -189,11 +189,11 @@ ax.set_title("RMSE distribution")
 ax.legend()
 ax.grid(alpha=0.3)
 
-fig.suptitle(f"Per-basin validation metrics @ epoch {best_epoch}", y=1.02)
+fig.suptitle(f"Per-basin test metrics @ epoch {best_epoch}", y=1.02)
 fig.tight_layout()
-fig.savefig(out_dir / "02_metric_distributions.png", dpi=140, bbox_inches="tight")
+fig.savefig(out_dir / "test02_metric_distributions.png", dpi=140, bbox_inches="tight")
 plt.close(fig)
-print(f"Wrote {out_dir / '02_metric_distributions.png'}")
+print(f"Wrote {out_dir / 'test02_metric_distributions.png'}")
 
 # ---------------------------------------------------------------------------
 # Figure 3: Time series for best, median, and worst basins
@@ -237,8 +237,26 @@ for ax, (label, row) in zip(axes, exemplars):
     sim = ds[sim_var].values.squeeze()
     time = ds["date"].values if "date" in ds.coords else ds[list(ds.coords)[0]].values
 
-    ax.plot(time, obs, label="Observed", color="black", linewidth=0.8, alpha=0.8)
-    ax.plot(time, sim, label="Predicted", color="C0", linewidth=0.8, alpha=0.8)
+    time = pd.to_datetime(time)
+
+# Keep only July and August
+    summer_mask = time.month.isin([7, 8])
+
+    time_summer = time[summer_mask]
+    obs_summer = obs[summer_mask]
+    sim_summer = sim[summer_mask]
+
+    ax.plot(time_summer, obs_summer, label="Observed", color="black", linewidth=0.8, alpha=0.8)
+    ax.plot(time_summer, sim_summer, label="Predicted", color="C0", linewidth=0.8, alpha=0.8)
+
+    ax.axhline(
+    18,
+    color="red",
+    linestyle="--",
+    linewidth=1.2,
+    alpha=0.8,
+    label=" Cold Species Threshold - 18°C "
+    )
     ax.set_ylabel("Stream T (°C)")
     ax.set_title(
         f"{label}: basin {bid} | NSE={row['NSE']:.3f}, KGE={row['KGE']:.3f}, RMSE={row['RMSE']:.2f}°C"
@@ -248,9 +266,9 @@ for ax, (label, row) in zip(axes, exemplars):
 
 axes[-1].set_xlabel("Date")
 fig.tight_layout()
-fig.savefig(out_dir / "03_timeseries_examples.png", dpi=140, bbox_inches="tight")
+fig.savefig(out_dir / "test03_timeseries_examples.png", dpi=140, bbox_inches="tight")
 plt.close(fig)
-print(f"Wrote {out_dir / '03_timeseries_examples.png'}")
+print(f"Wrote {out_dir / 'test03_timeseries_examples.png'}")
 
 # ---------------------------------------------------------------------------
 # Figure 4: Scatter — predicted vs observed for the median basin
@@ -271,8 +289,14 @@ for ax, (label, row) in zip(axes, exemplars):
 
     obs = ds[target_var].values.squeeze()
     sim = ds[sim_var].values.squeeze()
-    mask = ~(np.isnan(obs) | np.isnan(sim))
-    obs_m, sim_m = obs[mask], sim[mask]
+    time = ds["date"].values if "date" in ds.coords else ds[list(ds.coords)[0]].values
+
+# Keep only June values
+    time = pd.to_datetime(time)
+    #june_mask = time.month == 6
+
+   # mask = june_mask & ~(np.isnan(obs) | np.isnan(sim))
+   # obs_m, sim_m = obs[mask], sim[mask]
 
     ax.scatter(obs_m, sim_m, s=1, alpha=0.3, color="C0")
     lo = min(obs_m.min(), sim_m.min())
@@ -286,9 +310,9 @@ for ax, (label, row) in zip(axes, exemplars):
     ax.set_aspect("equal")
 
 fig.tight_layout()
-fig.savefig(out_dir / "04_obs_vs_pred_scatter.png", dpi=140, bbox_inches="tight")
+fig.savefig(out_dir / "test04_obs_vs_pred_scatter.png", dpi=140, bbox_inches="tight")
 plt.close(fig)
-print(f"Wrote {out_dir / '04_obs_vs_pred_scatter.png'}")
+print(f"Wrote {out_dir / 'test04_obs_vs_pred_scatter.png'}")
 
 # ---------------------------------------------------------------------------
 # Summary printout
