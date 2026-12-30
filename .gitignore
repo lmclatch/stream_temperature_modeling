@@ -4,6 +4,14 @@ __pycache__/
 *$py.class
 
 # C extensions
+# project-specific exclusions
+conus/
+*.bak*
+logs/
+*.slurm
+*.pdf
+plot*.py
+results/
 *.so
 *.csv
 *.err
@@ -214,3 +222,11 @@ cython_debug/
 marimo/_static/
 marimo/_lsp/
 __marimo__/
+archive/
+conus/
+*.bak*
+logs/
+*.slurm
+*.pdf
+plot*.py
+results/

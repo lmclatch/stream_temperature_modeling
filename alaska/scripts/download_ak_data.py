@@ -21,6 +21,14 @@ Design decisions (locked, from project handoff):
     kept. 'Ice' -> NaN is already handled by dataretrieval upstream; we also
     NaN any remaining non-numeric values. Strict match: 'e', 'P e', 'A e'
     (whitespace-token), not colon-joined forms.
+  - PHYSICAL PLAUSIBILITY FILTER on both variables (see PLAUSIBLE below). USGS
+    non-numeric codes become NaN via to_numeric and estimated values are handled
+    by qualifier, but a NUMERIC out-of-range sentinel passes both checks. Basin
+    15236900 carried a single stream_temperature of -333331.69 all the way into
+    training, producing an MSE loss of ~2e5 instead of ~0.04 and a test RMSE of
+    4461 C for that basin -- while corrupting the gradients of every basin
+    sharing its training batches. Filtering at ingest means time_series_pre and
+    everything derived from it are clean by construction.
   - Q and T are NaN'd independently, then aligned on a single continuous hourly
     'date' index spanning the full joint record.
 
@@ -34,7 +42,7 @@ Resumability:
 Usage:
     python download_ak_data.py \
         --basin-csv  alaska/data/ak_basin_audit_selected.csv \
-        --out-dir    /uufs/chpc.utah.edu/common/home/johnsonrc-group1/hourly_streamtemp/nh_data_ak/time_series \
+        --out-dir    /uufs/chpc.utah.edu/common/home/johnsonrc-group2/hourly_streamtemp/nh_data_ak/time_series \
         --start      1980-01-01 \
         --end        2025-12-31
 
@@ -81,6 +89,30 @@ OUT_DTYPE = "float32"          # CONUS dtype
 # temperature (stricter than the handoff's "Q only" default).
 DROP_ESTIMATED_T = True         # symmetric: estimated T also NaN'd
 ESTIMATED_FLAG = "e"            # USGS lowercase 'e' = estimated
+
+# ---- physical plausibility bounds -------------------------------------------
+# Applied per OBSERVATION, before hourly resampling. Order matters: a sentinel
+# folded into an hourly mean would contaminate the entire hour, whereas
+# filtering first discards only the single bad reading.
+#
+# Out-of-range values are set to NaN, NOT clipped. A sensor reporting -333331 C
+# is not reporting a very cold stream; it is reporting nothing. Clipping would
+# invent an observation that was never made and would look plausible forever.
+#
+# Bounds are deliberately loose. Alaska open-water streams run roughly 0-25 C;
+# the lower bound allows slightly sub-zero for supercooled water and sensor
+# noise near freezing, and the upper bound sits far above anything physical
+# here. This catches sentinels and gross sensor failure only -- it can never
+# clip a real warm-season extreme, which matters because thermal maxima are
+# scientifically the most interesting part of the record.
+PLAUSIBLE = {
+    PARAM_T: (-1.0, 35.0),      # deg C
+    PARAM_Q: (0.0, None),       # cfs; negative discharge is non-physical here
+}
+
+# Side channel so build_basin_netcdf can report per-variable drop counts in the
+# checkpoint without changing _to_hourly_series' return signature.
+_FILTER_COUNTS: dict[str, int] = {}
 
 # Politeness / robustness for NWIS
 SLEEP_BETWEEN_BASINS = 1.0     # seconds
@@ -174,10 +206,15 @@ def _get_iv_with_retry(site: str, param: str, start: str, end: str):
 
 def _to_hourly_series(df: pd.DataFrame, param: str, drop_estimated: bool,
                       label: str) -> pd.Series | None:
-    """Extract one param from a get_iv DataFrame, NaN estimated values if asked,
-    return an hourly-mean Series with a tz-naive (UTC) DatetimeIndex.
+    """Extract one param from a get_iv DataFrame, NaN estimated and implausible
+    values, and return an hourly-mean Series with a tz-naive (UTC)
+    DatetimeIndex.
+
     Returns None if the param column is absent; empty Series if present-but-empty.
+    Records the number of implausible values dropped in _FILTER_COUNTS[label].
     """
+    _FILTER_COUNTS[label] = 0
+
     if df is None or df.empty:
         return pd.Series(dtype="float64")
 
@@ -195,6 +232,23 @@ def _to_hourly_series(df: pd.DataFrame, param: str, drop_estimated: bool,
         s = s.mask(est_mask.values)
     elif drop_estimated and qual_col is None:
         print(f"    [{label}] WARNING: no qualifier column found; cannot drop estimated")
+
+    # ---- physical plausibility, BEFORE resampling (see PLAUSIBLE above) ----
+    lo, hi = PLAUSIBLE.get(param, (None, None))
+    if lo is not None or hi is not None:
+        implausible = pd.Series(False, index=s.index)
+        if lo is not None:
+            implausible |= (s < lo)
+        if hi is not None:
+            implausible |= (s > hi)
+        implausible &= s.notna()          # NaN is not "implausible", just absent
+        n_bad = int(implausible.sum())
+        _FILTER_COUNTS[label] = n_bad
+        if n_bad:
+            examples = np.unique(s[implausible].values)[:5]
+            print(f"    [{label}] DROPPING {n_bad} IMPLAUSIBLE value(s) outside "
+                  f"[{lo}, {hi}]: {examples}")
+            s = s.mask(implausible)
 
     # index -> tz-naive UTC, then hourly mean
     idx = df.index
@@ -215,7 +269,9 @@ def build_basin_netcdf(site: str, start: str, end: str, out_path: Path) -> dict:
     """
     status = {
         "basin": site, "status": "", "n_hours": 0,
-        "q_valid": 0, "t_valid": 0, "error": "",
+        "q_valid": 0, "t_valid": 0,
+        "q_implausible": 0, "t_implausible": 0,
+        "error": "",
         "time": datetime.now(timezone.utc).isoformat(timespec="seconds"),
     }
 
@@ -226,6 +282,7 @@ def build_basin_netcdf(site: str, start: str, end: str, out_path: Path) -> dict:
         status["error"] = "Q fetch failed after retries"
         return status
     q_hourly = _to_hourly_series(df_q, PARAM_Q, drop_estimated=True, label="Q")
+    status["q_implausible"] = _FILTER_COUNTS.get("Q", 0)
 
     # --- temperature (target) ---
     df_t = _get_iv_with_retry(site, PARAM_T, start, end)
@@ -234,6 +291,7 @@ def build_basin_netcdf(site: str, start: str, end: str, out_path: Path) -> dict:
         status["error"] = "T fetch failed after retries"
         return status
     t_hourly = _to_hourly_series(df_t, PARAM_T, drop_estimated=DROP_ESTIMATED_T, label="T")
+    status["t_implausible"] = _FILTER_COUNTS.get("T", 0)
 
     if t_hourly is None or t_hourly.dropna().empty:
         # Temperature is the target; a basin with no usable T is unusable.
@@ -259,15 +317,26 @@ def build_basin_netcdf(site: str, start: str, end: str, out_path: Path) -> dict:
         },
         coords={TIME_COORD: full_idx},
     )
-    ds[VAR_Q].attrs = {"units": "cubic_feet_per_second", "usgs_param": PARAM_Q,
-                       "note": "estimated (e-flagged) values set to NaN"}
-    ds[VAR_T].attrs = {"units": "degC", "usgs_param": PARAM_T,
-                       "note": "estimated (e-flagged) values set to NaN; full record, open-water season masked downstream in NH config"}
+    ds[VAR_Q].attrs = {
+        "units": "cubic_feet_per_second", "usgs_param": PARAM_Q,
+        "note": "estimated (e-flagged) values set to NaN",
+        "plausible_range": f"[{PLAUSIBLE[PARAM_Q][0]}, {PLAUSIBLE[PARAM_Q][1]}]",
+        "n_implausible_dropped": status["q_implausible"],
+    }
+    ds[VAR_T].attrs = {
+        "units": "degC", "usgs_param": PARAM_T,
+        "note": "estimated (e-flagged) values set to NaN; full record, "
+                "open-water season masked downstream in NH config",
+        "plausible_range": f"[{PLAUSIBLE[PARAM_T][0]}, {PLAUSIBLE[PARAM_T][1]}]",
+        "n_implausible_dropped": status["t_implausible"],
+    }
     ds.attrs = {
         "source": "USGS NWIS instantaneous values via dataretrieval.get_iv",
         "site_no": site,
         "created": status["time"],
         "format": "NeuralHydrology generic; ERA5-Land forcings merged separately",
+        "qc": "non-numeric -> NaN; e-flagged estimated -> NaN; "
+              "physically implausible -> NaN (pre-resample)",
     }
 
     # --- atomic write ---
@@ -286,7 +355,8 @@ def build_basin_netcdf(site: str, start: str, end: str, out_path: Path) -> dict:
 # ----------------------------------------------------------------------------
 # Checkpoint
 # ----------------------------------------------------------------------------
-CKPT_COLS = ["basin", "status", "n_hours", "q_valid", "t_valid", "error", "time"]
+CKPT_COLS = ["basin", "status", "n_hours", "q_valid", "t_valid",
+             "q_implausible", "t_implausible", "error", "time"]
 
 
 def append_checkpoint(ckpt_path: Path, status: dict) -> None:
@@ -354,12 +424,25 @@ def main() -> int:
                         "basins present in BOTH --basin-csv and this file. "
                         "Use to scope the download to the 32 Caravan-covered "
                         "basins; omit to download all basins in --basin-csv.")
+    p.add_argument("--only", nargs="+", default=None, metavar="SITE",
+                   help="Download only these site ids (space separated). "
+                        "Use with --force to re-fetch a single basin, e.g. "
+                        "--only 15236900 --force")
     args = p.parse_args()
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
     ckpt = args.checkpoint or (args.out_dir / ".download_ak_checkpoint.csv")
 
     sites = load_basin_list(args.basin_csv, restrict_to=args.restrict_to)
+    if args.only:
+        want = {s.zfill(8) if s.isdigit() and len(s) < 8 else s for s in args.only}
+        before = len(sites)
+        sites = [s for s in sites if s in want]
+        print(f"--only: kept {len(sites)} of {before} basins {sorted(sites)}")
+        missing = want - set(sites)
+        if missing:
+            print(f"  WARNING: requested but not in basin list: {sorted(missing)}")
+
     print(f"Loaded {len(sites)} basins from {args.basin_csv}"
           + (f" (restricted to {args.restrict_to.name})" if args.restrict_to else ""))
     print(f"Output dir: {args.out_dir}")
@@ -367,9 +450,12 @@ def main() -> int:
     print(f"Record window: {args.start} -> {args.end}")
     print(f"Vars: {VAR_Q!r}, {VAR_T!r}; coord {TIME_COORD!r}; dtype {OUT_DTYPE}")
     print(f"Drop estimated Q: True | Drop estimated T: {DROP_ESTIMATED_T}")
+    print(f"Plausible T: {PLAUSIBLE[PARAM_T]} degC | "
+          f"Plausible Q: {PLAUSIBLE[PARAM_Q]} cfs")
     print("-" * 70, flush=True)
 
     n_done = n_skip = n_fail = 0
+    total_implausible = 0
     for i, site in enumerate(sites, 1):
         out_path = args.out_dir / f"{site}.nc"
         if out_path.exists() and not args.force:
@@ -384,17 +470,23 @@ def main() -> int:
             status = {
                 "basin": site, "status": "exception", "n_hours": 0,
                 "q_valid": 0, "t_valid": 0,
+                "q_implausible": 0, "t_implausible": 0,
                 "error": traceback.format_exc().splitlines()[-1],
                 "time": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             }
             print(f"    EXCEPTION: {status['error']}")
 
         append_checkpoint(ckpt, status)
+        total_implausible += status.get("q_implausible", 0) + status.get("t_implausible", 0)
         st = status["status"]
         if st == "ok":
             n_done += 1
-            print(f"    OK: {status['n_hours']} hrs | "
-                  f"Q valid {status['q_valid']} | T valid {status['t_valid']}")
+            msg = (f"    OK: {status['n_hours']} hrs | "
+                   f"Q valid {status['q_valid']} | T valid {status['t_valid']}")
+            if status["q_implausible"] or status["t_implausible"]:
+                msg += (f" | IMPLAUSIBLE DROPPED Q={status['q_implausible']} "
+                        f"T={status['t_implausible']}")
+            print(msg)
         elif st.startswith("skip"):
             n_skip += 1
             print(f"    SKIP: {status['error']}")
@@ -406,9 +498,14 @@ def main() -> int:
     print("-" * 70)
     print(f"DONE. ok/exist={n_done}  skipped={n_skip}  failed={n_fail}  "
           f"total={len(sites)}")
+    if total_implausible:
+        print(f"NOTE: {total_implausible} physically implausible observation(s) "
+              f"dropped across all basins -- see the q_implausible / "
+              f"t_implausible columns in {ckpt}")
     print(f"Checkpoint written to {ckpt}")
     return 0 if n_fail == 0 else 1
 
 
 if __name__ == "__main__":
     sys.exit(main())
+    

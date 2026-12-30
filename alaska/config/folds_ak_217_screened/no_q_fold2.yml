@@ -1,0 +1,73 @@
+experiment_name: ak217_tuned_no_q_fold2
+run_dir: /uufs/chpc.utah.edu/common/home/u1566670/civil-group1/McLatchy/results/kfold_ak217_no_q_screened/fold2
+train_basin_file: /uufs/chpc.utah.edu/common/home/u1566670/hydroinformatics/stream_temperature_modeling/alaska/data/folds_ak_217/fold2_train.txt
+validation_basin_file: /uufs/chpc.utah.edu/common/home/u1566670/hydroinformatics/stream_temperature_modeling/alaska/data/folds_ak_217/fold2_train.txt
+test_basin_file: /uufs/chpc.utah.edu/common/home/u1566670/hydroinformatics/stream_temperature_modeling/alaska/data/folds_ak_217/fold2_test.txt
+train_start_date: 01/01/1995
+train_end_date: 31/12/2022
+validation_start_date: 01/01/2023
+validation_end_date: 31/12/2025
+test_start_date: 01/01/1995
+test_end_date: 31/12/2025
+dataset: generic
+data_dir: /uufs/chpc.utah.edu/common/home/johnsonrc-group2/hourly_streamtemp/nh_data_ak_217_screened
+model: cudalstm
+head: regression
+output_activation: linear
+hidden_size: 96
+initial_forget_bias: 0.16332207629713713
+output_dropout: 0.25489167940555746
+optimizer: Adam
+loss: MSE
+learning_rate:
+  0: 0.0023719241538199772
+  1: 0.0011859620769099886
+  2: 0.00023719241538199773
+batch_size: 256
+epochs: 4
+clip_gradient_norm: 1
+validate_every: 1
+validate_n_random_basins: 0
+metrics:
+- NSE
+- KGE
+- RMSE
+use_frequencies:
+- 1H
+seq_length:
+  1H: 504
+predict_last_n:
+  1H: 1
+target_variables:
+- stream_temperature
+dynamic_inputs:
+- temperature_2m
+- dewpoint_temperature_2m
+- surface_pressure
+- surface_net_solar_radiation
+- surface_net_thermal_radiation
+- u_component_of_wind_10m
+- v_component_of_wind_10m
+- total_precipitation
+- snow_depth_water_equivalent
+- potential_evaporation
+static_attributes:
+- gla_pc_sse
+- snw_pc_syr
+- ele_mt_sav
+- slp_dg_sav
+- poly_area_km2
+- pre_mm_syr
+- ari_ix_sav
+- tmp_dc_syr
+- prm_pc_sse
+- for_pc_sse
+- cly_pc_sav
+- snd_pc_sav
+- swc_pc_syr
+device: cuda:0
+num_workers: 4
+seed: 42
+log_interval: 10
+log_tensorboard: true
+save_validation_results: true
