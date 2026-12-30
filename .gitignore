@@ -230,3 +230,4 @@ logs/
 *.pdf
 plot*.py
 results/
+/data/
