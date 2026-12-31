@@ -1,49 +1,7 @@
 """
-Download raw sub-daily AKTEMP stream temperature and write one NetCDF per
-station in NeuralHydrology generic format.
 
-Mirrors download_ak_data.py exactly in output structure, QC and resumability,
-so AKTEMP stations drop into the same NH data directory as the USGS basins:
 
-    coords    : ['date']                  hourly, UTC, tz-naive
-    data_vars : ['stream_temperature']    float32
-                 (no 'discharge' -- AKTEMP has none)
-
-ENDPOINT: /series/{id}/values returns [{datetime, temp_c}] with ISO-8601
-timestamps carrying an explicit Z.
-
-TIMEZONE -- settled, not assumed. The raw timestamps really are UTC, and the
-API's own daily aggregation is what proves it. Series 1000 begins
-2020-07-09T11:00:00Z and its first daily row reports n_values = 21. Were 11:00
-a naive local time, only 13 hourly readings could fall before midnight. 11:00
-UTC is 03:00 Alaska daylight time, and 03:00 through 23:00 is exactly 21. The
-final day agrees: it ends 14:00Z = 06:00 local, and the daily row reports 7.
-
-So the raw series align with ERA5-Land, which is also UTC, with no conversion.
-The DAILY export is binned on Alaska local dates, which is why daily statistics
-must be recomputed from these files rather than reused from that export.
-
-This is checked rather than trusted. --verify-tz reports, per station, the
-mean solar hour at which stream temperature peaks, computed from longitude.
-Physically that must fall in the afternoon: water warms after solar noon and
-cools overnight. A station peaking before dawn has shifted timestamps, whatever
-its metadata claims, and the column exists so a reviewer can see the check was
-made.
-
-QC, inherited from download_ak_data.py:
-  - plausibility bounds on temperature, applied per OBSERVATION and BEFORE
-    hourly resampling. A sentinel folded into an hourly mean contaminates the
-    whole hour; filtered first, it costs one reading. Out-of-range values are
-    set to NaN, never clipped -- a sensor reporting -333331 C is not reporting
-    a very cold stream, it is reporting nothing.
-  - one <id>.nc per station means that station is DONE (resumable)
-  - safe write: <id>.nc.tmp then atomic rename, so a killed job never leaves a
-    half-file that looks finished
-  - a per-station status row appended to a checkpoint CSV
-
-A station's several series (redeployments, replaced loggers) are one record:
-they are concatenated, de-duplicated by timestamp keeping the first, and
-resampled onto a single continuous hourly index.
+Download raw AKTEMP station series from the public API, with resume.
 
 Usage:
     python download_aktemp_raw.py \\

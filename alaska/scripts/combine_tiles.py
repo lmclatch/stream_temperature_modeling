@@ -2,21 +2,7 @@
 """
 combine_tiles.py -- assemble one forcing directory from the per-tile runs.
 
-A basin wholly inside one tile is copied across unchanged. A basin spanning a
-boundary was aggregated separately in each tile, each run returning the mean
-over the part of the catchment inside that tile; the catchment mean is the
-area-weighted combination of those, with the weights in tile_weights.csv.
-
-Weighted combination is exact here rather than approximate, because the two
-parts partition the basin and each run's internal weights are already
-normalised over the cells it could see. Deaccumulation does not disturb this:
-differencing is linear, so averaging then differencing equals differencing then
-averaging.
-
-Where one tile has a missing value at a timestep the weights are renormalised
-over the tiles that do -- the same treatment aggregate_ak_era5.py applies to
-ocean-masked cells, and for the same reason: dividing by the full weight would
-pull the value toward zero rather than leaving it to the data that exists.
+Combine per-tile aggregation outputs into one series per basin.
 
 Usage
 -----

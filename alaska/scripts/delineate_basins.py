@@ -13,22 +13,6 @@ dissolve the polygons that drain through it.
             -> union of those comids' reference_catchments
             -> validate
 
-Validation is the point of the script, not an afterthought. Every basin is
-checked two ways:
-
-  * against `totdasqkm`, the upstream area NHDPlus itself computed for the
-    snapped flowline. Agreement means the traversal collected the right set
-    of comids. This check works for every station, gauged or not.
-
-  * against the published USGS drainage area, where one exists. Agreement
-    means the snap landed on the right channel. This is the check that
-    catches a point that snapped to the wrong side of a confluence, and it
-    is the reason to trust the identical procedure on AKTEMP stations that
-    have no published area to check against.
-
-Run --snap-only first. It does the cheap part (snap + report) and tells you
-how many stations are delineable before committing to the full traversal.
-
 Usage
 -----
   python delineate_stations.py --snap-only

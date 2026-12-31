@@ -3,16 +3,6 @@
 apply_best_params.py -- write tuned hyperparameters into the five fold
 configs, identically, and leave the originals untouched.
 
-The tuned configs go to a NEW directory rather than overwriting the existing
-ones, so the pre-tuning run stays reproducible and the two can be compared.
-Each fold gets a fresh run_dir too: NeuralHydrology writes a timestamped
-subdirectory under run_dir, and a second run in the same place leaves two,
-which is what made the fold aggregation refuse to pick one.
-
-Every searched parameter is applied from the study's own best_params, so the
-five folds cannot drift from each other or from what was actually tuned. The
-learning-rate schedule is rebuilt the same way the tuner built it.
-
 Usage
 -----
   python apply_best_params.py --dry-run

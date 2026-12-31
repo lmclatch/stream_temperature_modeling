@@ -1,40 +1,6 @@
 """
-Audit the AKTEMP stream stations against the SAME criteria as the USGS basins.
+Audit AKTEMP stations: record length, open-water coverage, resolution.
 
-Selection rules are inherited from audit_ak_basins.py rather than restated, so
-the combined dataset is selected on one rule:
-
-    >= 4 years, < 10% missing, hourly or finer,
-    assessed INSIDE the detected open-water season.
-
-OPEN WATER is detected, not assumed. audit_ak_basins.detect_open_water_mask is
-imported and called directly -- 5-day centred rolling median of daily mean
-temperature, > 1 degC, longest contiguous run per calendar year, >= 30 days.
-A fixed May-September window would have been a different definition from the
-USGS side and would have made the two halves of the dataset incomparable;
-southeast Alaska is ice-free well past 153 days a year.
-
-The detector takes an hourly series and resamples to daily internally, so the
-daily summaries pass through unchanged: `.resample("1D").mean()` on an already
-daily series is a no-op, and the 5-sample rolling median is 5 days either way.
-
-WHAT THE DOWNLOADED FILES ARE: AKTEMP's DAILY export -- one row per day with
-n_values, min/mean/max. Raw sub-daily values are not here, but:
-  - `n_values` gives the underlying logger resolution without any download
-  - `mean_temp_c` drives the open-water detector
-  - `max_temp_c - min_temp_c` IS the diel range, already computed
-
-MISSINGNESS IS NOT IDENTICALLY DEFINED to the USGS side, and should not be
-claimed to be. There, it is the share of open-water HOURS lacking a co-located
-temperature-discharge pair. Here there is no discharge and no hourly grid, so
-it is the share of detected open-water DAYS that are absent or incomplete. Both
-columns are reported; recompute at hourly resolution once the raw data is in
-hand if exact parity matters.
-
-PLAUSIBILITY bounds are taken from download_ak_data.py and applied before
-anything else. AKTEMP aggregates from thirty-odd providers with varying QC, and
-one numeric sentinel is enough to poison a season: a single -333331 degC
-reading in basin 15236900 produced a training loss of ~2e5 instead of ~0.04.
 
 Usage:
     python audit_aktemp.py --dir <alaska dir> --out-dir <results dir>

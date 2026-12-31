@@ -2,24 +2,6 @@
 """
 make_ak_folds_217.py -- spatial k-fold CV for the 217-basin Alaska model.
 
-Adapted from make_ak_folds.py with one substantive change: folds respect
-catchment nesting.
-
-The old version stratified on regime and dealt basins round-robin. With 39
-largely independent gauges that was fine. With 217 stations, many sit on the
-same river -- OSM_Aniak contains ten other stations outright, and a chain of
-five on the Aniak are each entirely inside the next. Dealing those to different
-folds trains on a downstream catchment and tests on an upstream one that shares
-most of its area, which is leakage dressed as an ungauged prediction.
-
-So basins whose catchments overlap by at least `--overlap` of the smaller are
-treated as one indivisible unit and always land in the same fold.
-
-Stratification survives: groups are ordered by regime score (glacier fraction
-dominant, permafrost second, elevation as tiebreak) and then assigned in that
-order to whichever fold currently holds the fewest basins. The ordering spreads
-the regime gradient across folds; the count rule stops one fold inheriting a
-seventeen-basin group and ballooning.
 
 Writes
     data/folds_ak_217/fold{N}_train.txt

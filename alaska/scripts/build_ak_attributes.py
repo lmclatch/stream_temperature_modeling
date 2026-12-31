@@ -1,25 +1,5 @@
 """
-Build matched static-attribute tables for the AK vs CONUS stream temperature
-LSTM comparison, drawn from the identical HydroATLAS + Caravan schema as
-distributed in Caravan. Using one consistent attribute source for both regions
-makes the cross-region attribute-importance comparison commensurable (same
-definitions, same derivation) rather than confounded by differing attribute
-methods (e.g. CAMELS vs HydroATLAS).
-
-Inputs (Caravan attribute dirs, per region):
-    <caravan>/attributes/alaska/attributes_hydroatlas_alaska.csv   (295 cols)
-    <caravan>/attributes/alaska/attributes_caravan_alaska.csv      (climate idx)
-    <caravan>/attributes/camels/attributes_hydroatlas_camels.csv
-    <caravan>/attributes/camels/attributes_caravan_camels.csv
-
-Caravan gauge_id format is "<collection>_<usgs_site>" (e.g. alaska_15008000,
-camels_01013500). We strip the collection prefix to recover the bare USGS site
-number, which is the join key to the selected-basin lists from the audits.
-
-Outputs:
-    <out-dir>/attributes_ak.csv      selected AK basins, merged hydroatlas+caravan
-    <out-dir>/attributes_conus.csv   selected CONUS basins, same columns
-    <out-dir>/attributes_common_columns.txt   the shared column set used
+Assemble the per-basin static attribute table used as model input.
 
 Usage:
     python build_attributes.py \\
@@ -28,8 +8,7 @@ Usage:
         --conus-basins conus/<your CONUS basin list>.csv \\
         --out-dir alaska/data/attributes
 
-If --conus-basins is omitted, only the AK table is built (useful now, before
-you've decided the CONUS basin list for the comparison).
+
 """
 
 from __future__ import annotations

@@ -2,25 +2,6 @@
 Mask the stream_temperature TARGET outside the open-water season in the merged
 Alaska NeuralHydrology input files.
 
-WHY: AK streams are ice-affected. Under ice, temperature is pinned near 0 deg C
-(meaningless + trivially predictable) and discharge is uncomputed. The project
-trains/evaluates on the OPEN-WATER season only. The basin selection (audit) used
-a data-driven per-year open-water detection; this script applies the IDENTICAL
-rule to the target so selection and training agree exactly.
-
-WHAT IT DOES (per basin, in-place-safe via tmp+rename on the merged file):
-  - reads merged <site>.nc (forcings + discharge + stream_temperature, 'date')
-  - detects the open-water mask FROM the stream_temperature record using the
-    audit's own detect_open_water_mask() (5-day median smooth, >1 deg C, longest
-    contiguous run per year, >=30 days)
-  - sets stream_temperature = NaN OUTSIDE the open-water season
-  - leaves discharge and ALL forcing variables untouched (forcings must exist at
-    every input hour; only the TARGET is masked)
-  - NH then naturally skips timesteps with NaN target during train/eval
-
-This imports detect_open_water_mask from audit_ak_basins.py so there is a single
-source of truth for the open-water rule. If the audit's constants change, this
-mask changes with it.
 
 Usage:
     python mask_openwater.py \

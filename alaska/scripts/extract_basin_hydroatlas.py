@@ -3,18 +3,6 @@
 extract_basin_hydroatlas.py -- HydroATLAS attributes for the delineated station
 catchments, by area-weighted overlay on BasinATLAS lev12 units.
 
-Derived from extract_ak_hydroatlas.py, which did the same thing for the Curran
-gauge polygons. The method is unchanged and the reasoning for it still holds:
-BasinATLAS lev12 units are coarse relative to many Alaska catchments, so the
-unit *containing* a station can describe a completely different drainage area
-(UP_AREA errors of 10-50x were observed). Averaging over the units that
-intersect the actual catchment polygon is robust to that.
-
-What changed is the input. The old script looked polygons up by USGS site
-number, which cannot work for AKTEMP stations that have no site number. This
-one reads the delineated catchments straight from the GeoPackage and keys on
-the station identifier.
-
 Per basin:
   - intersect the catchment with BasinATLAS lev12 units
   - intersection area in an equal-area CRS (EPSG:3338)
@@ -22,11 +10,6 @@ Per basin:
   - area-weighted majority for categorical *_cl_* columns
   - topology/ID columns are dropped, never averaged
 
-Two checks run automatically. The attribute values are compared against
-Caravan's for the USGS gauges that appear in both, which tests the derivation.
-And the emitted basin IDs are checked against the time series directory, since
-an ID mismatch between attributes and forcing is the kind of thing that fails
-silently at train time rather than here.
 
 Usage
 -----

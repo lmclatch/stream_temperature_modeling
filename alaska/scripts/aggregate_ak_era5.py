@@ -1,24 +1,8 @@
 """
-Aggregate raw CDS ERA5-Land gridded forcings to per-basin hourly time series for
-the Alaska stream-temperature LSTM, matching the CONUS forcing schema.
+Aggregate gridded ERA5-Land tiles to per-basin hourly series by
+area-weighted mean, de-accumulating the accumulated fields.
 
-PIPELINE (per basin):
-  1. Load the basin's drainage polygon (USGS-delineated, AK Albers).
-  2. For each ERA5-Land variable, open all monthly CDS tiles, area-weighted-mean
-     the grid cells over the basin polygon -> one hourly series per variable.
-  3. Concatenate months into a continuous hourly series.
-  4. Rename CDS short/long names to the CONUS CF names.
-  5. De-accumulate the daily-accumulated fields (precip, net solar, net thermal,
-     potential evaporation) using the SAME recipe verified on CONUS.
-  6. Write per-basin <site>.nc with coord 'date' and the CONUS variable names.
-
-REGIONAL TILE SETS: the AK download is split across directories with different
-filename prefixes (era5_cds uses 'era5land_<var>_YYYY_MM.nc'; era5_cds_west uses
-'era5land_west_<var>_YYYY_MM.nc'). Use --stem-prefix to select which, and run
-once per region with the matching basin subset. A basin must lie entirely within
-one region's extent, or its weighted mean will be computed from partial area.
-
-Usage:
+Usage: Alaska Region is split into tiles
     # main tiles (lat 54.5-62, lon -153..-129.5)
     python aggregate_ak_era5.py \
         --era5-dir    /uufs/.../alaska_forcing/era5_cds \

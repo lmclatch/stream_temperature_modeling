@@ -2,23 +2,6 @@
 """
 Resumable ERA5-Land download for the Alaska stream-temperature forcing set.
 
-Pulls hourly ERA5-Land from the Copernicus CDS as ONE NETCDF PER VARIABLE PER
-MONTH, matching the file convention already used in
-    /uufs/chpc.utah.edu/common/home/johnsonrc-group2/alaska_forcing/
-
-Handles two jobs with the same code path:
-  * the missing INTERIOR box (62-66.5N, 153-129.5W) -- Tanana / upper Yukon,
-    where only a partial 1980-1987 / 5-variable download exists
-  * backfilling the 4 volumetric_soil_water_layer fields into the two boxes
-    that are otherwise complete
-
-RESUMABILITY
-  Every (box, variable, year, month) is a separate CDS request writing a
-  separate file. On startup the script inventories what already exists and
-  validates it, then requests only what is missing or broken. Downloads land in
-  a .tmp file and are atomically renamed on success, so a killed job can never
-  leave a half-written netCDF that looks complete. Safe to cancel, requeue, or
-  run repeatedly.
 
 USAGE
   # what would it do? (no network, no downloads)

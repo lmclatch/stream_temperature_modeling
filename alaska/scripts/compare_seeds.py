@@ -1,20 +1,8 @@
 #!/usr/bin/env python
 """Seed spread for the 217-basin hourly stream temperature LSTM.
 
-Four runs of the SAME configuration (trial 25: 4 epochs, seq_length 504,
-hidden 96, batch 256, screened data) differing only in random seed. Anything
-that varies between them is training stochasticity and nothing else, so the
-spread here is the smallest difference that may be called a difference.
-
-Three questions, in order of how much they matter:
-
-  1. How wide is the noise floor, and does it swallow the hyperparameter
-     differences we have been reading into the four-way table?
-  2. Are the negative-NSE basins the SAME catchments in every run? If yes,
-     poor skill is a property of the catchment and supports the controls-on-
-     skill claim. If no, "which basins are hard" is not a stable finding.
-  3. Which individual basins are seed-sensitive, i.e. where a single run
-     tells you least about the model?
+Compare cross-validation runs across random seeds; report spread and
+failure stability.
 
 Usage
 -----

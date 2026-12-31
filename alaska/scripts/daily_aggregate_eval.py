@@ -1,9 +1,6 @@
 #!/usr/bin/env python
 """Aggregate hourly CV predictions to daily and score them.
 
-Answers: how much of the 2.01 C hourly RMSE is temporal resolution rather
-than skill deficit? Also reports daily MAXIMA, which is the quantity a
-daily-resolution model cannot recover.
 """
 import argparse, pickle, glob
 from pathlib import Path

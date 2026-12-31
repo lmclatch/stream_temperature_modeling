@@ -2,29 +2,7 @@
 """
 screen_sensor_exposure.py -- find days where the logger was measuring air.
 
-A stream temperature logger stranded on a gravel bar at low flow records air,
-not water, and the record it produces is physically impossible: 25 degC daily
-swings against a basin mean diel range of about 2.5, maxima above 30 in
-catchments that never exceed 20. Those hours train the model, inflate
-exceedance counts, and are the first thing a hydrologist questions.
 
-Four day-level tests, run on days with enough observed hours:
-
-  too_hot      daily max above --abs-max (default 25 degC). Alaska streams
-               reach that only in extremes.
-  wild_swing   daily range above --dtr-max (default 10 degC). Water's thermal
-               mass forbids it.
-  fast_change  an hour-to-hour step above --rate-max (default 3 degC/h).
-  tracks_air   the specific one: the day's water range is at least --ratio-max
-               of the AIR range (default 0.8) and the two peak within
-               --lag-max hours (default 2) of each other. Water damps and lags
-               air; a sensor in air does neither. This is evidence of the
-               mechanism rather than an arbitrary bound, so it is the test
-               worth citing.
-
-Whole days are flagged rather than individual hours: exposure is a day-scale
-condition, and hour-level masking leaves ragged records that are worse to
-train on than clean gaps.
 
 Outputs
 -------

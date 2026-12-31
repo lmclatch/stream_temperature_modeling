@@ -1,5 +1,7 @@
 #!/usr/bin/env python
-"""Where the error lives: exact MSE decomposition plus conditional bias.
+"""
+Decompose prediction error into bias, variability and correlation terms,
+and report conditional bias by temperature and season.
 
 MSE = bias^2 + (sd_sim - sd_obs)^2 + 2*sd_sim*sd_obs*(1 - r)   [exact identity]
 """

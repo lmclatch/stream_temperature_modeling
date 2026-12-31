@@ -2,25 +2,7 @@
 """
 evaluate_dtr.py -- does the model reproduce the diel temperature range?
 
-This is the question an hourly model exists to answer. Skill at the daily mean
-says little about whether the diel cycle is captured, and a model that damps
-the daily swing can still post a good NSE. So the comparison here is on the
-daily range itself: for every day, the observed max minus min against the
-simulated max minus min.
-
-Two choices make the comparison fair rather than flattering:
-
-Simulated and observed ranges are computed over the SAME hours. Observations
-have gaps, and taking the simulated range over all 24 hours while the observed
-range comes from whichever hours happened to be recorded would inflate the
-simulated swing for free.
-
-Days are kept only when enough hours were observed (--min-hours, default 20),
-because a day with six observations cannot show its true range, and including
-such days makes the model look like it over-predicts.
-
-Reads the test_results.p that `nh-run evaluate` already wrote, so it needs no
-GPU and reruns nothing.
+Compute diel temperature range metrics: amplitude ratio, bias, correlation.
 
 Outputs
 -------

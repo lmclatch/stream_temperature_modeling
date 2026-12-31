@@ -1,15 +1,5 @@
 """
-Discover USGS gauges in Alaska that have BOTH hourly stream temperature (00010)
-and discharge (00060) co-located at the same site, with sufficient data length
-and completeness for hourly stream temperature LSTM training.
-
-AK analog to the CONUS basin audit. Adapted for AK:
-  - No CAMELS reference-basin requirement (accept any USGS gauge with
-    co-located hourly Q+T).
-  - Same data thresholds as CONUS by default (>=4 yr, <10% missing, hourly).
-
-DISCOVERY ONLY. The actual hourly Q+T download is a separate step
-(download_ak_data.py), run after you review this audit.
+Audit USGS Alaska gauges for usable temperature records.
 
 Usage:
     python alaska/scripts/audit_ak_basins.py \

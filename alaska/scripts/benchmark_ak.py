@@ -1,45 +1,7 @@
 """
-Benchmark models for hourly Alaska stream temperature.
 
-
-GAUGED (temporal split, each model fitted on the basin's own training history):
-  persist24    Tw(t) = Tw(t-24). Same hour, previous day. Hourly autocorrelation
-               makes this unreasonably strong; it is the benchmark most hourly
-               papers omit and most would fail.
-  climatology  Per-basin mean by (day-of-year, hour-of-day) from the training
-               period. Zero inputs. Encodes both the seasonal and diel cycles,
-               which is most of the variance at hourly resolution.
-  linear       Tw = a + b*Ta. Stefan and Preud'homme (1993).
-  mohseni      Four-parameter logistic, Mohseni et al. (1998):
-                   Tw = mu + (alpha - mu) / (1 + exp(gamma*(beta - Ta)))
-               The low-end flattening matters more in Alaska than anywhere --
-               water cannot go below 0 while air goes to -40.
-  lag_linear   Tw = a + b*Ta(t) + c*mean(Ta, 24h) + d*mean(Ta, 168h).
-               The hard one. Has thermal inertia AND the diel cycle, so it is
-               close to the null hypothesis "the LSTM learned nothing but
-               damped, lagged air temperature".
-
-UNGAUGED (spatial folds, nothing fitted on the held-out basin):
-  pooled_*     The three regressions fitted across all training-fold basins at
-               once, applied to the held-out basin.
-  donor_linear Fitted on the single most attribute-similar training basin
-               (standardised Euclidean distance over the static set). The
-               classic physical-similarity donor baseline in regionalisation.
-
-METRICS. NSE at hourly resolution is dominated by the seasonal cycle, so every
-benchmark here will post a respectable NSE and NSE will not separate them.
-The metric that does is dtr_ratio -- predicted mean daily temperature range
-over observed. A climatology gets the average swing right by construction and
-the day-to-day variation wrong. A lagged-linear model damps every basin by the
-same factor. An LSTM that has actually learned something reproduces
-BASIN-SPECIFIC damping. Look at dtr_ratio and dtr_r before NSE.
-
-Also reported: sd_ratio and bias, to line up with the variance-collapse
-diagnostics already in use.
-
-FAIRNESS. The LSTM cannot predict before hour 168 of any evaluation period
-(seq_length). --warmup-hours drops the same lead-in from the benchmarks so
-they are scored on identical timestamps.
+Evaluate naive benchmarks (persistence, climatology, pooled regression,
+donor transfer) on the same folds and warmup as the model.
 
 Usage:
     python benchmark_ak.py --out-dir <results dir>

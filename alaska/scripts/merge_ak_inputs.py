@@ -10,15 +10,6 @@ Output (per basin):
     <out-dir>/<site>.nc    -> all forcing vars + discharge + stream_temperature,
                               on a single shared hourly 'date' index.
 
-Both source dirs are left intact. Only basins present in BOTH dirs (and, if
-given, in --basins-csv) are merged.
-
-Alignment: the two datasets are joined on the UNION of their 'date' indices and
-reindexed onto a continuous hourly range spanning the overlap-or-union. Default
-is the INTERSECTION of the two records (only hours where forcing exists), since
-the LSTM needs forcings at every input step; stream_temperature/discharge may be
-NaN within that span and NH handles it. Use --union to keep the full union
-instead (forcing-NaN hours then exist, which NH will mask out).
 
 Usage:
     python merge_ak_inputs.py \

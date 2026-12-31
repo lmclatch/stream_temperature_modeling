@@ -1,43 +1,6 @@
 """
-Download full-record instantaneous discharge (00060) and stream temperature
-(00010) from USGS NWIS for the selected Alaska basins, resample to hourly mean,
-and write one NetCDF per basin in NeuralHydrology *generic* format.
 
-Output structure EXACTLY mirrors the existing CONUS netCDFs so the AK files drop
-straight into a config mirroring CONUS v2:
-    coords     : ['date']                 (single hourly DatetimeIndex)
-    data_vars  : ['discharge', 'stream_temperature']   (float32)
-ERA5-Land forcings are NOT downloaded here -- they are merged in later from the
-separate ERA5 pipeline. The 14 met vars present in the CONUS files
-(dewpoint_temperature_2m ... potential_evaporation) are intentionally absent.
-
-Design decisions (locked, from project handoff):
-  - FULL RECORD, ALL HOURS. We do NOT trim or flag the open-water season here;
-    the season mask is applied later at NH-config time by NaN-ing the
-    stream_temperature target outside open-water. (Flagged downstream.)
-  - Estimated values EXCLUDED on BOTH discharge and temperature (user choice,
-    symmetric): any hour whose 00060 or 00010 qualifier carries the lowercase
-    'e' (estimated) token is set to NaN. Provisional 'P' and approved 'A' are
-    kept. 'Ice' -> NaN is already handled by dataretrieval upstream; we also
-    NaN any remaining non-numeric values. Strict match: 'e', 'P e', 'A e'
-    (whitespace-token), not colon-joined forms.
-  - PHYSICAL PLAUSIBILITY FILTER on both variables (see PLAUSIBLE below). USGS
-    non-numeric codes become NaN via to_numeric and estimated values are handled
-    by qualifier, but a NUMERIC out-of-range sentinel passes both checks. Basin
-    15236900 carried a single stream_temperature of -333331.69 all the way into
-    training, producing an MSE loss of ~2e5 instead of ~0.04 and a test RMSE of
-    4461 C for that basin -- while corrupting the gradients of every basin
-    sharing its training batches. Filtering at ingest means time_series_pre and
-    everything derived from it are clean by construction.
-  - Q and T are NaN'd independently, then aligned on a single continuous hourly
-    'date' index spanning the full joint record.
-
-Resumability:
-  - One <basin_id>.nc per basin in the output dir == that basin is DONE.
-  - A per-basin status line is appended to a checkpoint CSV so a preempted
-    granite job resumes by skipping completed basins.
-  - Safe-write: each basin is written to <basin_id>.nc.tmp then atomically
-    renamed, so a kill mid-write never leaves a half-file that looks "done".
+Download USGS NWIS stream temperature records for Alaska gauges.
 
 Usage:
     python download_ak_data.py \
@@ -46,11 +9,6 @@ Usage:
         --start      1980-01-01 \
         --end        2025-12-31
 
-USGS dataretrieval notes (hard-won):
-  - get_iv(...) returns a (DataFrame, metadata) TUPLE and REQUIRES explicit
-    start/end (without them it returns only the latest observation).
-  - Value columns are named '<param>_<ts_id>' (commonly '00060', '00060_<id>');
-    qualifier columns are the same name + '_cd'. We resolve them robustly below.
 """
 
 from __future__ import annotations

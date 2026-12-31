@@ -1,13 +1,5 @@
 """
-Aggregate the Alaska spatial 5-fold CV results.
-
-Adapted from the CONUS aggregate_kfold.py. Same structure -- per-fold load,
-disjointness assertion, blowup flagging, fixed-epoch and best-epoch policies --
-with the AK layout, basin universe, and exclusions.
-
-Every basin here is predicted by a model that never saw it, so the combined
-per-basin table is a genuine ungauged-basin result across all 39 basins.
-
+Aggregate per-basin and per-fold metrics across the cross-validation runs.
 Usage:
     python aggregate_kfold_ak.py \
         --runs-root /uufs/.../civil-group1/McLatchy/results \

@@ -1,21 +1,5 @@
 #!/usr/bin/env python3
-"""
-diagnose_folds.py -- why some basins predict well and others do not.
-
-Joins the per-basin spatial-CV metrics to everything known about each
-catchment -- the thirteen modelled attributes, record length, delineation
-error, ecoregion, position -- then ranks those by how strongly they track
-skill, and writes a table for ArcGIS.
-
-The join is verified before anything is plotted. Every identifier bug in this
-project has failed silently, so a metrics id that is absent from the
-attribute table stops the script rather than quietly dropping a row.
-
-NSE has no lower bound and a badly fit basin can reach -20 or worse, which
-would flatten every plot. Panels therefore show NSE clipped for display, with
-the number of basins below the floor stated, and the correlations are
-Spearman, computed on unclipped values, so a few extreme basins cannot drive
-the ranking.
+""" Correlate per-basin skill against catchment attributes.
 
 Outputs
 -------

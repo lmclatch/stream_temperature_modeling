@@ -5,6 +5,7 @@ __pycache__/
 
 # C extensions
 # project-specific exclusions
+archive/
 conus/
 *.bak*
 logs/
@@ -231,3 +232,17 @@ logs/
 plot*.py
 results/
 /data/
+*.gpkg
+*.shp
+*.shx
+*.dbf
+*.prj
+*.sbn
+*.sbx
+*.cpg
+*.shp.xml
+*.zip
+alaska/data/folds_ak/
+alaska/data/aktemp_audit/
+alaska/data/ecoregions/
+alaska/scripts/assign_ecoregions.py

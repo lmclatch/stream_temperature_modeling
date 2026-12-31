@@ -1,24 +1,8 @@
 #!/usr/bin/env python3
 """
-clean_stations.py -- resolve coordinate errors, lentic sites and co-located
-records in the combined AKTEMP + USGS station set.
 
-Nothing is deleted. Every station is carried through to the output with a
-`decision` and a `reason` column, so any call can be audited, reversed by
-editing one cell, or overridden wholesale with --respect-keep.
-
-Decisions
----------
-keep     use in the model
-drop     exclude, with a reason
-merge    same physical site split across records; concatenate the series
-manual   cannot be resolved from the table -- needs the basemap
-
-Co-located records are never silently thinned. Each cluster of nearby
-stations gets a `cluster_id`; the winner is `keep`, the losers are `drop`
-with the winner named in the reason, and -- importantly -- clusters that
-survive as genuinely distinct sites keep their shared id so they can be
-forced into the same CV fold instead of leaking across folds.
+Deduplicate and merge station  
+in the combined AKTEMP + USGS station set; write the cleaned station list.
 
 Usage
 -----
